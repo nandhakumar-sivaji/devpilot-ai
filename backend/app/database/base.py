@@ -16,6 +16,7 @@ NAMING = {
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING)
     type_annotation_map = {datetime: DateTime(timezone=True)}
+    __mapper_args__ = {"eager_defaults": True}
 
 
 class IdMixin:
