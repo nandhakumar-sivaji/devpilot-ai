@@ -1,0 +1,45 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+private/
+secrets/
+.local/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+.next/
+out/
+dist/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Test output
+coverage/
+.coverage
+playwright-report/
+test-results/
+
+# Data and logs
+*.log
+*.db
+*.sqlite3
+*.dump
+uploads/
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/

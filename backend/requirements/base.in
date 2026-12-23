@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pydantic[email]
+pydantic-settings
+sqlalchemy[asyncio]
+asyncpg
+alembic
+argon2-cffi
+redis
+httpx
+pyjwt
