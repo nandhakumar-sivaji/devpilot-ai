@@ -2,7 +2,7 @@
 . "$PSScriptRoot\common.ps1"
 Write-Step 'Applying database migrations'
 Start-Database
-Push-Location $BackendDir
+Push-Location $ApiDir
 try { Invoke-Native 'Database migration' { & $VenvPython -m alembic upgrade head } } finally { Pop-Location }
 Write-Ok 'Database schema is up to date'
 exit 0

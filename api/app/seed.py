@@ -33,7 +33,7 @@ async def seed(db: AsyncSession) -> bool:
     if settings.is_production:
         raise RuntimeError("Seeding is for local development. ENVIRONMENT is production.")
     if settings.demo_user_password is None:
-        raise RuntimeError("Set DEMO_USER_PASSWORD in backend/.env before seeding.")
+        raise RuntimeError("Set DEMO_USER_PASSWORD in api/.env before seeding.")
     email = settings.demo_user_email.lower()
     if await db.scalar(select(User.id).where(User.email == email)):
         return False

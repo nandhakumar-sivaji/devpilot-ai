@@ -6,9 +6,9 @@ $LocalDir = Join-Path $Root '.local'
 $PgData = Join-Path $LocalDir 'pgdata'
 $LogDir = Join-Path $LocalDir 'logs'
 $PidDir = Join-Path $LocalDir 'pids'
-$BackendDir = Join-Path $Root 'backend'
-$FrontendDir = Join-Path $Root 'frontend'
-$VenvPython = Join-Path $BackendDir '.venv\Scripts\python.exe'
+$ApiDir = Join-Path $Root 'api'
+$WebDir = Join-Path $Root 'web'
+$VenvPython = Join-Path $ApiDir '.venv\Scripts\python.exe'
 
 function Write-Step([string]$Message) { Write-Host "==> $Message" -ForegroundColor Cyan }
 function Write-Ok([string]$Message) { Write-Host "    OK  $Message" -ForegroundColor Green }
@@ -94,7 +94,7 @@ function Start-Database {
     }
     & (Join-Path $bin 'pg_ctl.exe') status -D $PgData | Out-Null
     if ($LASTEXITCODE -ne 0) {
-        if (Test-Port $port) { Stop-WithError "Port $port is used by another program. Change POSTGRES_PORT in .env and DATABASE_URL in backend\.env." }
+        if (Test-Port $port) { Stop-WithError "Port $port is used by another program. Change POSTGRES_PORT in .env and DATABASE_URL in api\.env." }
         New-Item -ItemType Directory -Force $LogDir | Out-Null
         # Start-Process keeps the server from inheriting this console's output handles.
         $arguments = "start -w -D `"$PgData`" -l `"$(Join-Path $LogDir 'postgres.log')`" -o `"-p $port`""

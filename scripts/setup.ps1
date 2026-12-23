@@ -8,7 +8,7 @@
 .PARAMETER DatabasePassword
   Password for the devpilot_app database user. Generated when left out.
 .PARAMETER DemoPassword
-  Password for the local demo account. Generated when left out; read it from backend\.env.
+  Password for the local demo account. Generated when left out; read it from api\.env.
 #>
 param([string]$DatabasePassword, [string]$DemoPassword, [switch]$SkipInstall)
 . "$PSScriptRoot\common.ps1"
@@ -34,37 +34,37 @@ if (-not (Test-Path $rootEnv)) {
 } else { Write-Ok '.env already exists, left unchanged' }
 $settings = Get-RootSettings
 
-$backendEnv = Join-Path $BackendDir '.env'
-if (-not (Test-Path $backendEnv)) {
+$apiEnv = Join-Path $ApiDir '.env'
+if (-not (Test-Path $apiEnv)) {
     if (-not $DemoPassword) { $DemoPassword = New-Secret 10 }
     $encoded = [Uri]::EscapeDataString($settings['POSTGRES_APP_PASSWORD'])
     $url = "postgresql+asyncpg://$($settings['POSTGRES_APP_USER']):$encoded@localhost:$($settings['POSTGRES_PORT'])/$($settings['POSTGRES_DB'])"
-    $text = [IO.File]::ReadAllText("$backendEnv.example")
+    $text = [IO.File]::ReadAllText("$apiEnv.example")
     $text = [regex]::Replace($text, '(?m)^DATABASE_URL=.*$', { "DATABASE_URL=$url" })
     $text = [regex]::Replace($text, '(?m)^SECRET_KEY=.*$', { "SECRET_KEY=$(New-Secret 48)" })
     $text = [regex]::Replace($text, '(?m)^DEMO_USER_PASSWORD=.*$', { "DEMO_USER_PASSWORD='$DemoPassword'" })
-    $text = [regex]::Replace($text, '(?m)^FRONTEND_URL=.*$', { "FRONTEND_URL=http://localhost:$($settings['FRONTEND_PORT'])" })
-    Write-Utf8 $backendEnv $text
-    Write-Ok 'Created backend\.env'
-} else { Write-Ok 'backend\.env already exists, left unchanged' }
+    $text = [regex]::Replace($text, '(?m)^WEB_URL=.*$', { "WEB_URL=http://localhost:$($settings['WEB_PORT'])" })
+    Write-Utf8 $apiEnv $text
+    Write-Ok 'Created api\.env'
+} else { Write-Ok 'api\.env already exists, left unchanged' }
 
-$frontendEnv = Join-Path $FrontendDir '.env.local'
-if (-not (Test-Path $frontendEnv)) {
-    $text = [IO.File]::ReadAllText((Join-Path $FrontendDir '.env.example'))
-    $text = [regex]::Replace($text, '(?m)^BACKEND_URL=.*$', { "BACKEND_URL=http://127.0.0.1:$($settings['BACKEND_PORT'])" })
-    Write-Utf8 $frontendEnv $text
-    Write-Ok 'Created frontend\.env.local'
-} else { Write-Ok 'frontend\.env.local already exists, left unchanged' }
+$webEnv = Join-Path $WebDir '.env.local'
+if (-not (Test-Path $webEnv)) {
+    $text = [IO.File]::ReadAllText((Join-Path $WebDir '.env.example'))
+    $text = [regex]::Replace($text, '(?m)^API_URL=.*$', { "API_URL=http://127.0.0.1:$($settings['API_PORT'])" })
+    Write-Utf8 $webEnv $text
+    Write-Ok 'Created web\.env.local'
+} else { Write-Ok 'web\.env.local already exists, left unchanged' }
 
 if (-not $SkipInstall) {
-    Write-Step 'Installing backend dependencies'
-    if (-not (Test-Path $VenvPython)) { Invoke-Native 'Creating the Python environment' { python -m venv (Join-Path $BackendDir '.venv') } }
-    Invoke-Native 'Installing Python packages' { & $VenvPython -m pip install --quiet --disable-pip-version-check -r (Join-Path $BackendDir 'requirements\dev.txt') }
-    Write-Ok 'Backend dependencies installed'
-    Write-Step 'Installing frontend dependencies'
-    Push-Location $FrontendDir
+    Write-Step 'Installing API dependencies'
+    if (-not (Test-Path $VenvPython)) { Invoke-Native 'Creating the Python environment' { python -m venv (Join-Path $ApiDir '.venv') } }
+    Invoke-Native 'Installing Python packages' { & $VenvPython -m pip install --quiet --disable-pip-version-check -r (Join-Path $ApiDir 'requirements\dev.txt') }
+    Write-Ok 'API dependencies installed'
+    Write-Step 'Installing web dependencies'
+    Push-Location $WebDir
     try { Invoke-Native 'npm ci' { npm ci --no-fund --no-audit } } finally { Pop-Location }
-    Write-Ok 'Frontend dependencies installed'
+    Write-Ok 'Web dependencies installed'
 }
 
 Write-Step 'Preparing PostgreSQL'

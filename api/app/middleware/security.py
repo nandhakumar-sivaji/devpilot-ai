@@ -93,6 +93,6 @@ class SecurityMiddleware:
         if origin is None:  # Command-line tools send neither header. Browsers send at least one.
             return headers.get("sec-fetch-site", "same-origin") in {"same-origin", "none"}
         settings = get_settings()
-        expected = urlsplit(settings.frontend_url)
+        expected = urlsplit(settings.web_url)
         from_docs = settings.docs_enabled and origin == f"http://{headers.get('host')}"
         return origin == f"{expected.scheme}://{expected.netloc}" or from_docs

@@ -1,4 +1,4 @@
-"""Application settings, read from the environment and backend/.env."""
+"""Application settings, read from the environment and api/.env."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -7,17 +7,17 @@ from typing import Literal
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BACKEND_DIR = Path(__file__).resolve().parents[2]
+API_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore", env_ignore_empty=True)
+    model_config = SettingsConfigDict(env_file=API_DIR / ".env", extra="ignore", env_ignore_empty=True)
 
     environment: Literal["development", "test", "production"] = "development"
     database_url: SecretStr
     redis_url: SecretStr = SecretStr("redis://localhost:6379/3")
     secret_key: SecretStr
-    frontend_url: str = "http://localhost:3100"
+    web_url: str = "http://localhost:3100"
     enable_api_docs: bool | None = None
     trusted_proxies: str = "127.0.0.1,::1"
 
@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     smtp_username: str = ""
     smtp_password: SecretStr = SecretStr("")
     email_from: str = ""
-    outbox_dir: Path = BACKEND_DIR.parent / ".local" / "outbox"
+    outbox_dir: Path = API_DIR.parent / ".local" / "outbox"
 
     demo_user_email: str = "demo@devpilot.local"
     demo_user_password: SecretStr | None = None
@@ -58,8 +58,8 @@ class Settings(BaseSettings):
         if self.email_provider == "smtp" and not (self.smtp_host and self.email_from):
             problems.append("EMAIL_PROVIDER=smtp needs SMTP_HOST and EMAIL_FROM")
         if self.is_production:
-            if not self.frontend_url.startswith("https://"):
-                problems.append("FRONTEND_URL must use https in production")
+            if not self.web_url.startswith("https://"):
+                problems.append("WEB_URL must use https in production")
             if self.demo_user_password is not None:
                 problems.append("DEMO_USER_PASSWORD must not be set in production")
             if self.email_provider == "console":

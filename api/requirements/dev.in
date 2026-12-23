@@ -1,3 +1,4 @@
+-c base.txt
 -r base.in
 pytest
 pytest-asyncio

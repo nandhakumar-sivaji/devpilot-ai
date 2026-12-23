@@ -66,7 +66,7 @@ async def _email_link(
         )
     )
     # In the fragment, so the token never reaches server logs or the Referer header.
-    return f"{get_settings().frontend_url}{path}#token={token}"
+    return f"{get_settings().web_url}{path}#token={token}"
 
 
 async def verification_email(db: AsyncSession, user: User) -> OutgoingEmail:
