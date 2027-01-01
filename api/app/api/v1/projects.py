@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 from pydantic import Field
+from sqlalchemy import ColumnElement
 
 from app.api.deps import Admin, Db, Member, Viewer
 from app.models import Project
@@ -21,14 +22,12 @@ class ProjectQuery(PageParams):
 
 @router.get("")
 async def list_projects(query: Annotated[ProjectQuery, Query()], ws: Viewer, db: Db) -> Page[ProjectOut]:
-    filters = []
+    filters: list[ColumnElement[bool]] = []
     if query.q:
         filters.append(tenant.contains(Project.name, query.q) | tenant.contains(Project.description, query.q))
     if query.status:
         filters.append(Project.status == query.status)
-    rows, total = await tenant.paginate(
-        db, Project, ws.org_id, query, *filters, order=Project.updated_at.desc()
-    )
+    rows, total = await tenant.paginate(db, Project, ws.org_id, query, *filters, order=Project.updated_at.desc())
     items = [ProjectOut.model_validate(r) for r in rows]
     return Page(items=items, total=total, page=query.page, page_size=query.page_size)
 

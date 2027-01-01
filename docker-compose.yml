@@ -1,0 +1,106 @@
+# The whole application in containers, for local use. Needs .env and api/.env, see docs/LOCAL_SETUP.md.
+#   docker compose up --build
+# Then open http://localhost:3100. Only the website, the database and Redis are published, and only to this computer.
+name: devpilot
+
+x-api: &api
+  build:
+    context: .
+    dockerfile: infrastructure/docker/api.Dockerfile
+  image: devpilot-api
+  env_file: api/.env
+  environment: &api-environment
+    # The addresses inside the container network replace the ones in api/.env.
+    DATABASE_HOST: postgres:5432
+    REDIS_URL: redis://redis:6379/0
+    WEB_URL: http://localhost:${WEB_PORT:-3100}
+    TRUSTED_PROXIES: 172.29.80.10
+    OUTBOX_DIR: /tmp/outbox
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Run scripts/setup.ps1 or fill in .env first}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./infrastructure/database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5433}:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+    networks: [devpilot]
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+    networks: [devpilot]
+
+  migrate:
+    <<: *api
+    command: ["sh", "-c", "alembic upgrade head && python -m app.seed"]
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [devpilot]
+
+  api:
+    <<: *api
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    networks: [devpilot]
+
+  worker:
+    <<: *api
+    command: ["python", "-m", "app.worker"]
+    healthcheck: { disable: true }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    networks: [devpilot]
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    image: devpilot-web
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [devpilot]
+
+  proxy:
+    image: nginx:stable-alpine
+    volumes:
+      - ./infrastructure/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports: ["127.0.0.1:${WEB_PORT:-3100}:80"]
+    depends_on: [api, web]
+    restart: unless-stopped
+    networks:
+      devpilot:
+        # A fixed address, so that the API can trust exactly this proxy.
+        ipv4_address: 172.29.80.10
+
+volumes:
+  postgres:
+
+networks:
+  devpilot:
+    ipam:
+      config:
+        - subnet: 172.29.80.0/24

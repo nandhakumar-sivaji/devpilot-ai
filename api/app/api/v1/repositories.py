@@ -5,12 +5,21 @@ from fastapi import APIRouter, Query
 from pydantic import Field
 from sqlalchemy.exc import IntegrityError
 
-from app.api.deps import Admin, Db, Member, Viewer
-from app.core.errors import Conflict
+from app.agents.schemas import Ref
+from app.api.deps import Admin, Db, Member, Viewer, Workspace
+from app.core.errors import AppError, Conflict
+from app.core.rate_limit import enforce
+from app.integrations.github import GitHubError, GitHubRepository
 from app.models import Project, Repository
 from app.repositories import tenant
 from app.schemas.common import Page, PageParams
-from app.schemas.workspace import RepositoryIn, RepositoryOut, RepositoryPatch
+from app.schemas.workspace import (
+    RepositoryFiles,
+    RepositoryIn,
+    RepositoryOut,
+    RepositoryPatch,
+    RepositoryStatus,
+)
 from app.services.logs import activity
 
 router = APIRouter(prefix="/repositories", tags=["repositories"])
@@ -22,9 +31,7 @@ class RepositoryQuery(PageParams):
 
 
 @router.get("")
-async def list_repositories(
-    query: Annotated[RepositoryQuery, Query()], ws: Viewer, db: Db
-) -> Page[RepositoryOut]:
+async def list_repositories(query: Annotated[RepositoryQuery, Query()], ws: Viewer, db: Db) -> Page[RepositoryOut]:
     filters = []
     if query.q:
         filters.append(tenant.contains(Repository.full_name, query.q))
@@ -58,9 +65,7 @@ async def get_repository(repository_id: uuid.UUID, ws: Viewer, db: Db) -> Reposi
 
 
 @router.patch("/{repository_id}")
-async def update_repository(
-    repository_id: uuid.UUID, data: RepositoryPatch, ws: Member, db: Db
-) -> RepositoryOut:
+async def update_repository(repository_id: uuid.UUID, data: RepositoryPatch, ws: Member, db: Db) -> RepositoryOut:
     row = await tenant.fetch(db, Repository, ws.org_id, repository_id, "Repository")
     if data.default_branch:
         row.default_branch = data.default_branch
@@ -78,3 +83,32 @@ async def remove_repository(repository_id: uuid.UUID, ws: Admin, db: Db) -> None
     activity(db, ws.org_id, ws.user.id, "repository.removed", f"Removed repository {row.full_name}")
     await db.delete(row)
     await db.commit()
+
+
+async def github(repository_id: uuid.UUID, ws: Workspace, db: Db) -> GitHubRepository:
+    row = await tenant.fetch(db, Repository, ws.org_id, repository_id, "Repository")
+    if row.is_sample:
+        raise AppError("This is a sample record. It has no repository on GitHub.", status=409, code="sample")
+    await enforce("github", str(ws.user.id), limit=60, window=3600)
+    return GitHubRepository(row.full_name, row.default_branch, ws.org_id)
+
+
+@router.get("/{repository_id}/status")
+async def repository_status(repository_id: uuid.UUID, ws: Viewer, db: Db) -> RepositoryStatus:
+    """Checks on GitHub whether DevPilot AI can read the repository."""
+    async with await github(repository_id, ws, db) as repo:
+        try:
+            return RepositoryStatus.model_validate(await repo.info())
+        except GitHubError as exc:
+            raise AppError(str(exc), status=502, code="github_error") from exc
+
+
+@router.get("/{repository_id}/files")
+async def repository_files(
+    repository_id: uuid.UUID, ws: Viewer, db: Db, ref: Annotated[Ref, Query()] = ""
+) -> RepositoryFiles:
+    async with await github(repository_id, ws, db) as repo:
+        try:
+            return RepositoryFiles.model_validate(await repo.files(ref=ref))
+        except GitHubError as exc:
+            raise AppError(str(exc), status=502, code="github_error") from exc

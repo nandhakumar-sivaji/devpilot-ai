@@ -9,9 +9,7 @@ from app.schemas.common import ApiModel, InputModel, Name
 # Accepts reserved names such as devpilot.local, which strict email validation refuses.
 LoginEmail = Annotated[
     str,
-    StringConstraints(
-        strip_whitespace=True, to_lower=True, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
-    ),
+    StringConstraints(strip_whitespace=True, to_lower=True, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
 ]
 NewEmail = Annotated[EmailStr, AfterValidator(str.lower)]
 

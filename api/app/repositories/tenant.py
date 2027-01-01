@@ -17,7 +17,7 @@ def contains(column: Any, text: str) -> ColumnElement[bool]:
     return column.icontains(text, autoescape=True)
 
 
-async def fetch(db: AsyncSession, model: type[M], org_id: uuid.UUID, item_id: uuid.UUID, label: str) -> M:
+async def fetch[M](db: AsyncSession, model: type[M], org_id: uuid.UUID, item_id: uuid.UUID, label: str) -> M:
     entity: Any = model
     row = await db.scalar(select(entity).where(entity.id == item_id, entity.organization_id == org_id))
     if row is None:
@@ -25,7 +25,7 @@ async def fetch(db: AsyncSession, model: type[M], org_id: uuid.UUID, item_id: uu
     return row
 
 
-async def paginate(
+async def paginate[M](
     db: AsyncSession,
     model: type[M],
     org_id: uuid.UUID,
@@ -46,7 +46,7 @@ async def paginate(
     return list(rows), total
 
 
-async def count(db: AsyncSession, model: type[M], org_id: uuid.UUID, *filters: ColumnElement[bool]) -> int:
+async def count[M](db: AsyncSession, model: type[M], org_id: uuid.UUID, *filters: ColumnElement[bool]) -> int:
     entity: Any = model
     query = select(func.count()).select_from(entity).where(entity.organization_id == org_id, *filters)
     return await db.scalar(query) or 0

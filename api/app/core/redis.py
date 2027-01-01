@@ -11,6 +11,7 @@ PREFIX = "devpilot:"
 def get_redis() -> Redis:
     return Redis.from_url(
         get_settings().redis_url.get_secret_value(),
+        protocol=2,
         decode_responses=True,
         socket_connect_timeout=2,
         socket_timeout=2,

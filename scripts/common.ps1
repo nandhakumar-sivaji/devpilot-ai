@@ -113,3 +113,13 @@ function Test-Redis {
     if (-not (Test-Port $port)) { Stop-WithError "Redis is not reachable on port $port. Start the Redis service, then try again." }
     Write-Ok "Redis is reachable on port $port"
 }
+
+function Get-AppProcess([string]$Name) {
+    # The start time guards against a process id that Windows has since given to another program.
+    $file = Join-Path $PidDir "$Name.pid"
+    if (-not (Test-Path $file)) { return $null }
+    $id, $ticks = (Get-Content -LiteralPath $file -Raw).Trim() -split ' '
+    $process = Get-Process -Id $id -ErrorAction SilentlyContinue
+    if ($process -and "$($process.StartTime.Ticks)" -eq $ticks) { return $process }
+    return $null
+}

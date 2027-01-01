@@ -14,9 +14,7 @@ def audit(
     ip: str | None = None,
     **details: str,
 ) -> None:
-    db.add(
-        AuditLog(event=event, user_id=user_id, organization_id=organization_id, ip_address=ip, details=details)
-    )
+    db.add(AuditLog(event=event, user_id=user_id, organization_id=organization_id, ip_address=ip, details=details))
 
 
 def activity(
@@ -28,7 +26,5 @@ def activity(
     link: str | None = None,
 ) -> None:
     db.add(
-        ActivityLog(
-            organization_id=organization_id, user_id=user_id, action=action, summary=summary[:300], link=link
-        )
+        ActivityLog(organization_id=organization_id, user_id=user_id, action=action, summary=summary[:300], link=link)
     )

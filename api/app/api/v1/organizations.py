@@ -48,15 +48,11 @@ async def _keep_an_owner(db: Db, member: OrganizationMember) -> None:
     if member.role != "owner":
         return
     # Locks the workspace, so two owners cannot remove each other at the same moment.
-    await db.execute(
-        select(Organization.id).where(Organization.id == member.organization_id).with_for_update()
-    )
+    await db.execute(select(Organization.id).where(Organization.id == member.organization_id).with_for_update())
     owners = await db.scalar(
         select(func.count())
         .select_from(OrganizationMember)
-        .where(
-            OrganizationMember.organization_id == member.organization_id, OrganizationMember.role == "owner"
-        )
+        .where(OrganizationMember.organization_id == member.organization_id, OrganizationMember.role == "owner")
     )
     if (owners or 0) <= 1:
         raise AppError("A workspace needs at least one owner.", code="last_owner")
@@ -108,9 +104,7 @@ async def list_members(organization_id: uuid.UUID, identity: CurrentIdentity, db
 
 
 @router.post("/{organization_id}/members", status_code=201)
-async def add_member(
-    organization_id: uuid.UUID, data: MemberIn, identity: CurrentIdentity, db: Db
-) -> MemberOut:
+async def add_member(organization_id: uuid.UUID, data: MemberIn, identity: CurrentIdentity, db: Db) -> MemberOut:
     workspace = await _workspace(db, identity, organization_id, "admin")
     if data.role == "owner":
         check_role(workspace, "owner")
@@ -167,9 +161,7 @@ async def change_role(
 
 
 @router.delete("/{organization_id}/members/{user_id}", status_code=204)
-async def remove_member(
-    organization_id: uuid.UUID, user_id: uuid.UUID, identity: CurrentIdentity, db: Db
-) -> None:
+async def remove_member(organization_id: uuid.UUID, user_id: uuid.UUID, identity: CurrentIdentity, db: Db) -> None:
     workspace = await _workspace(db, identity, organization_id, "viewer")
     if user_id != identity.user.id:  # Anyone may leave; removing others needs a role.
         check_role(workspace, "admin")

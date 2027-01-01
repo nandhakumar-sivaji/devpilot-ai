@@ -8,6 +8,7 @@ from app.api.v1.router import router
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.redis import get_redis
+from app.core.telemetry import setup_tracing, trace_requests
 from app.database.session import get_engine
 from app.middleware.security import SecurityMiddleware
 
@@ -35,6 +36,9 @@ def create_app() -> FastAPI:
     app.add_middleware(SecurityMiddleware)
     register_error_handlers(app)
     app.include_router(router)
+    provider = setup_tracing("devpilot-api")
+    if provider:
+        trace_requests(app, provider)
     return app
 
 

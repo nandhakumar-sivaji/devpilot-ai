@@ -39,12 +39,13 @@ def _now() -> datetime:
 
 async def _open_session(db: AsyncSession, user: User, remember: bool) -> IssuedSession:
     settings = get_settings()
-    lifetime = (
-        timedelta(days=settings.remember_me_days) if remember else timedelta(hours=settings.session_hours)
-    )
+    lifetime = timedelta(days=settings.remember_me_days) if remember else timedelta(hours=settings.session_hours)
     token = security.new_token()
     session = AuthSession(
-        user_id=user.id, token_hash=security.hash_token(token), expires_at=_now() + lifetime, remember=remember
+        user_id=user.id,
+        token_hash=security.hash_token(token),
+        expires_at=_now() + lifetime,
+        remember=remember,
     )
     db.add(session)
     user.last_login_at = _now()
@@ -52,9 +53,7 @@ async def _open_session(db: AsyncSession, user: User, remember: bool) -> IssuedS
     return IssuedSession(user, session, token)
 
 
-async def _email_link(
-    db: AsyncSession, user: User, purpose: str, path: str, lifetime: timedelta
-) -> str:
+async def _email_link(db: AsyncSession, user: User, purpose: str, path: str, lifetime: timedelta) -> str:
     await repo.cancel_email_tokens(db, user.id, purpose, _now())
     token = security.new_token()
     db.add(
@@ -187,17 +186,13 @@ async def verify_email(db: AsyncSession, token: str) -> None:
     record = await repo.usable_email_token(db, "verify", security.hash_token(token), now)
     user = await db.get(User, record.user_id) if record else None
     if record is None or user is None:
-        raise AppError(
-            "This confirmation link is invalid or has expired. Ask for a new one.", code="invalid_token"
-        )
+        raise AppError("This confirmation link is invalid or has expired. Ask for a new one.", code="invalid_token")
     record.used_at = now
     user.email_verified_at = user.email_verified_at or now
     await db.commit()
 
 
-async def change_password(
-    db: AsyncSession, user: User, session_id: uuid.UUID, current: str, new: str, ip: str
-) -> None:
+async def change_password(db: AsyncSession, user: User, session_id: uuid.UUID, current: str, new: str, ip: str) -> None:
     if not security.verify_password(current, user.password_hash):
         raise AppError("Your current password is incorrect.", code="invalid_credentials")
     user.password_hash = security.hash_password(new)

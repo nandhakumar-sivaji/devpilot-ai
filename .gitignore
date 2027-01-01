@@ -10,6 +10,7 @@ secrets/
 __pycache__/
 *.pyc
 .venv/
+.venv-evals/
 venv/
 .pytest_cache/
 .mypy_cache/
@@ -18,6 +19,7 @@ venv/
 # Node
 node_modules/
 .next/
+.next-e2e/
 out/
 dist/
 build/

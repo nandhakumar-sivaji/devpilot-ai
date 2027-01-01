@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py312"
 extend-exclude = ["migrations/versions"]
 
@@ -14,6 +14,9 @@ ignore = ["B008", "RUF001", "RUF012"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
+"tests/conftest.py" = ["S", "E402"]
+"tests/e2e_server.py" = ["S", "E402"]
+"evals/score.py" = ["E402"]
 
 [tool.mypy]
 python_version = "3.12"

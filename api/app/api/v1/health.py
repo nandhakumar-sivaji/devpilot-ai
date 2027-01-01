@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.redis import get_redis
 from app.database.session import get_engine
+from app.services.runs import worker_online
 
 router = APIRouter(prefix="/health", tags=["health"])
 
@@ -28,4 +29,6 @@ async def ready() -> JSONResponse:
     except RedisError:
         checks["redis"] = "unavailable"
     healthy = all(v == "ok" for v in checks.values())
+    # Everything except the assistants works without the worker, so it does not affect the status.
+    checks["worker"] = "ok" if await worker_online() else "offline"
     return JSONResponse({"status": "ok" if healthy else "degraded", "checks": checks}, 200 if healthy else 503)

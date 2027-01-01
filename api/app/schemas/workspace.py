@@ -126,6 +126,20 @@ class AgentRunOut(ApiModel):
 
 class AgentRunDetail(AgentRunOut):
     steps: list[Any]
+    link: str | None = None
+
+
+class RepositoryStatus(BaseModel):
+    description: str
+    private: bool
+    default_branch: str
+    language: str | None
+    archived: bool
+
+
+class RepositoryFiles(BaseModel):
+    paths: list[str]
+    truncated: bool
 
 
 class StatsOut(BaseModel):

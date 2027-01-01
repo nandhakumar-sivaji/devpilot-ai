@@ -46,9 +46,7 @@ async def enforce(scope: str, identity: str, *, limit: int, window: int) -> None
     if int(count) > limit:
         retry = max(1, int(ttl))
         wait = "a minute" if retry <= 60 else f"{-(-retry // 60)} minutes"
-        raise TooManyRequests(
-            f"Too many attempts. Try again in {wait}.", headers={"Retry-After": str(retry)}
-        )
+        raise TooManyRequests(f"Too many attempts. Try again in {wait}.", headers={"Retry-After": str(retry)})
 
 
 async def reset(scope: str, identity: str) -> None:

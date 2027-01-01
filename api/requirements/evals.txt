@@ -1,0 +1,3 @@
+# Only for evals/score.py, in its own environment (.venv-evals), because Ragas brings many packages
+# with versions that differ from the application's.
+ragas==0.4.4

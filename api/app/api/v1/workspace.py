@@ -1,11 +1,9 @@
-"""Dashboard overview, search, notifications and agent history."""
+"""Dashboard overview, search, activity and notifications."""
 
-import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
-from pydantic import Field
 from sqlalchemy import Date, cast, func, select, update
 
 from app.api.deps import Db, Viewer
@@ -26,7 +24,6 @@ from app.repositories import tenant
 from app.schemas.common import Page, PageParams
 from app.schemas.workspace import (
     ActivityOut,
-    AgentRunDetail,
     AgentRunOut,
     DayCount,
     NotificationOut,
@@ -110,9 +107,7 @@ async def list_activity(page: Annotated[PageParams, Query()], ws: Viewer, db: Db
 
 
 @router.get("/notifications", tags=["notifications"])
-async def list_notifications(
-    page: Annotated[PageParams, Query()], ws: Viewer, db: Db
-) -> Page[NotificationOut]:
+async def list_notifications(page: Annotated[PageParams, Query()], ws: Viewer, db: Db) -> Page[NotificationOut]:
     mine = Notification.user_id == ws.user.id
     rows, total = await tenant.paginate(db, Notification, ws.org_id, page, mine)
     items = [NotificationOut.model_validate(r) for r in rows]
@@ -131,25 +126,3 @@ async def mark_notifications_read(ws: Viewer, db: Db) -> None:
         .values(read_at=func.now())
     )
     await db.commit()
-
-
-class RunQuery(PageParams):
-    agent: str | None = Field(None, max_length=32)
-    status: Literal["queued", "running", "succeeded", "failed"] | None = None
-
-
-@router.get("/agents/runs", tags=["agents"])
-async def list_runs(query: Annotated[RunQuery, Query()], ws: Viewer, db: Db) -> Page[AgentRunOut]:
-    filters = []
-    if query.agent:
-        filters.append(AgentRun.agent == query.agent)
-    if query.status:
-        filters.append(AgentRun.status == query.status)
-    rows, total = await tenant.paginate(db, AgentRun, ws.org_id, query, *filters)
-    items = [AgentRunOut.model_validate(r) for r in rows]
-    return Page(items=items, total=total, page=query.page, page_size=query.page_size)
-
-
-@router.get("/agents/runs/{run_id}", tags=["agents"])
-async def get_run(run_id: uuid.UUID, ws: Viewer, db: Db) -> AgentRunDetail:
-    return AgentRunDetail.model_validate(await tenant.fetch(db, AgentRun, ws.org_id, run_id, "Agent run"))

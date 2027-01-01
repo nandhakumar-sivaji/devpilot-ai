@@ -16,9 +16,7 @@ async def update_profile(data: ProfileIn, identity: CurrentIdentity, db: Db) -> 
 
 
 @router.post("/me/password")
-async def change_password(
-    data: ChangePasswordIn, identity: CurrentIdentity, db: Db, ip: ClientIp
-) -> MessageOut:
+async def change_password(data: ChangePasswordIn, identity: CurrentIdentity, db: Db, ip: ClientIp) -> MessageOut:
     await rate_limit.enforce("change-password", str(identity.user.id), limit=8, window=900)
     await auth.change_password(
         db,

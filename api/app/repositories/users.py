@@ -48,9 +48,7 @@ async def revoke_sessions(
     await db.execute(statement.values(revoked_at=now))
 
 
-async def usable_email_token(
-    db: AsyncSession, purpose: str, token_hash: str, now: datetime
-) -> EmailToken | None:
+async def usable_email_token(db: AsyncSession, purpose: str, token_hash: str, now: datetime) -> EmailToken | None:
     return await db.scalar(
         select(EmailToken)
         .where(

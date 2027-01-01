@@ -68,9 +68,7 @@ async def describe(db: Db, user: User) -> MeOut:
 
 
 @router.post("/register", status_code=201)
-async def register(
-    data: RegisterIn, response: Response, tasks: BackgroundTasks, db: Db, ip: ClientIp
-) -> MeOut:
+async def register(data: RegisterIn, response: Response, tasks: BackgroundTasks, db: Db, ip: ClientIp) -> MeOut:
     await rate_limit.enforce("register", ip, limit=10, window=3600)
     issued, email = await auth.register(db, data, ip)
     tasks.add_task(send_email, email.to, email.subject, email.body)
@@ -115,9 +113,7 @@ async def me(identity: CurrentIdentity, db: Db) -> MeOut:
 
 
 @router.post("/forgot-password")
-async def forgot_password(
-    data: ForgotPasswordIn, tasks: BackgroundTasks, db: Db, ip: ClientIp
-) -> EmailMessageOut:
+async def forgot_password(data: ForgotPasswordIn, tasks: BackgroundTasks, db: Db, ip: ClientIp) -> EmailMessageOut:
     await rate_limit.enforce("forgot-ip", ip, limit=20, window=3600)
     await rate_limit.enforce("forgot", data.email, limit=5, window=3600)
     email = await auth.request_password_reset(db, data.email, ip)
